@@ -9,8 +9,9 @@ START = date(2026,11,23)
 END = START + timedelta(days=6)
 st.set_page_config(page_title='SRT Rewards Hub', page_icon='🌠', layout='wide')
 st.markdown('''<style>
-.stApp {background:#100d17;color:#f5f0ff} [data-testid="stMetric"] {background:#21182f;border:1px solid #483263;border-radius:14px;padding:18px} h1,h2,h3 {color:#d5b4ff!important} .stProgress > div > div > div > div {background:#a855f7} .hero {background:linear-gradient(120deg,#25113e,#512184);padding:30px;border-radius:18px;margin-bottom:20px;color:white} .hero h1 {margin:0;color:white!important} .reward {background:#21182f;border:1px solid #63418b;padding:20px;border-radius:14px;margin-bottom:12px;color:white}
+:root {color-scheme:dark} .stApp, [data-testid="stHeader"] {background:#090909;color:#ffffff} [data-testid="stMetric"] {background:#171717;border:1px solid #383838;border-radius:14px;padding:18px} [data-testid="stMetricLabel"], [data-testid="stMetricValue"], [data-testid="stCaptionContainer"], [data-testid="stMarkdownContainer"] p {color:#ffffff!important} .stButton button {background:#b90e24;color:white;border:1px solid #ef233c} h1,h2,h3 {color:#ffffff!important} .stProgress > div > div > div > div {background:#ef233c} .hero {background:linear-gradient(120deg,#101010,#a30b20);padding:30px;border-radius:18px;margin-bottom:20px;color:white} .hero h1 {margin:0;color:white!important} .reward {background:#171717;border:1px solid #a30b20;padding:20px;border-radius:14px;margin-bottom:12px;color:white}
 </style><div class="hero"><small>SRT MOTORS / EMPLOYEE REWARDS</small><h1>WISH WEEK</h1><p>100 recruits. One team. Three wishes. One wheel spin.</p></div>''',unsafe_allow_html=True)
+st.markdown("""<div style="background:linear-gradient(120deg,#35080e,#101010);border:1px solid #ef233c;border-radius:18px;padding:28px;text-align:center;margin-bottom:24px;color:white"><div style="font-size:40px">🏆</div><div style="color:#ef233c;letter-spacing:3px">SRT WISH WEEK CHAMPION</div><h2 style="color:#ffffff!important">CONGRATULATIONS, JUAN MATA!</h2><p>First Place · 16 Recruits</p><p>Your wish has officially been unlocked! Please contact the SRT Owner to claim your gift.</p><small>Thank you for your hard work and dedication.</small></div>""", unsafe_allow_html=True)
 @st.cache_data(ttl=30)
 def load():
     df=pd.read_csv(URL)
@@ -38,7 +39,7 @@ def dashboard():
     deadline=datetime.combine(END+timedelta(days=1),datetime.min.time(),tzinfo=now.tzinfo)
     remaining=max(0,int((deadline-now).total_seconds()))
     total=int(df['recruits'].sum())
-    ranks=df.groupby('recruiter')['recruits'].sum().sort_values(ascending=False)
+    ranks=df[~df['recruiter'].str.casefold().isin({'ownership (goal only)', 'justin blair'})].groupby('recruiter')['recruits'].sum().sort_values(ascending=False)
     st.caption(f'{START:%b %d} – {END:%b %d, %Y} • Pacific time • Refreshes every 30 seconds')
     a,b,c,d=st.columns(4)
     a.metric('Total recruits',f'{total} / {GOAL}')
@@ -61,7 +62,7 @@ def dashboard():
         st.subheader('Daily recruitment')
         daily=df.groupby('date')['recruits'].sum().reindex([START+timedelta(days=i) for i in range(7)],fill_value=0)
         daily.index=[d.strftime('%a') for d in daily.index]
-        st.bar_chart(daily,color='#a855f7')
+        st.bar_chart(daily,color='#ef233c')
     st.subheader('Rewards')
     cols=st.columns(4)
     for col,label,prize in zip(cols,['🥇 First place','🥈 Second place','🥉 Third place','🎡 Lucky recruiter'],['One wish','One wish','One wish','One wheel spin']):
