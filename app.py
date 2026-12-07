@@ -9,7 +9,7 @@ END=START+timedelta(days=6)
 st.set_page_config(page_title='SRT Rewards Hub',page_icon='🎄',layout='wide')
 st.markdown('''<style>
 .stApp,[data-testid="stHeader"]{background:#090909;color:white} h1,h2,h3,p,[data-testid="stMetricLabel"],[data-testid="stMetricValue"]{color:white!important} [data-testid="stMetric"]{background:#171717;border:1px solid #383838;border-radius:14px;padding:18px}.hero{background:linear-gradient(120deg,#151515,#a30b20);padding:30px;border-radius:18px;margin-bottom:20px;color:white}.reward{background:#171717;border:1px solid #a30b20;padding:20px;border-radius:14px;color:white}.stProgress > div > div > div > div{background:#ef233c}.stButton button{background:#b90e24;color:white}
-</style><div class="hero"><small>SRT MOTORS / CHRISTMAS WISH LIST / WEEK 02</small><h1>WISH WEEK 02</h1><p>November 30 – December 6 · 100 recruits. One team. Three wishes. One wheel spin.</p></div>''',unsafe_allow_html=True)
+</style><div class="hero"><small>SRT MOTORS / CHRISTMAS WISH LIST / WEEK 02</small><h1>WISH WEEK 02</h1><p>November 30 – December 6 · 100 recruits. One team. Two wishes. One wheel spin.</p></div>''',unsafe_allow_html=True)
 @st.cache_data(ttl=30)
 def load():
     df=pd.read_csv(URL)
@@ -25,7 +25,7 @@ def load():
     df=df[df['date'].between(START,END)].copy()
     df['recruits']=df['recruits'].astype(int)
     return df
-@st.fragment(run_every=30)
+@st.fragment
 def dashboard():
     try: df=load()
     except Exception as e:
@@ -37,20 +37,19 @@ def dashboard():
     total=int(df['recruits'].sum())
     ranks=df[~df['recruiter'].str.casefold().isin({'ownership (goal only)','justin blair'})].groupby('recruiter')['recruits'].sum().sort_values(ascending=False)
     a,b,c,d=st.columns(4)
-    a.metric('Total recruits',f'{total} / {GOAL}')
-    b.metric('Remaining',max(0,GOAL-total))
-    c.metric('Active recruiters',len(ranks))
-    d.metric('Time remaining',f'{remaining//86400}d {remaining%86400//3600}h' if remaining else 'Ended')
-    st.progress(min(total/GOAL,1),text=f'{total/GOAL:.0%} of weekly goal')
-    if total>=GOAL: st.success('REWARDS UNLOCKED — subject to final verification')
-    else: st.info(f'{GOAL-total} more recruits to unlock all four rewards.')
-    st.subheader('🏆 Race for the top three')
-    if not ranks.empty:
-        positions=ranks.rank(method='min',ascending=False)
-        for pos in sorted(set(positions[positions<=3])):
-            names=ranks[positions==pos]
-            st.write(f'**Rank {int(pos)}** — '+', '.join(names.index)+f' · {int(names.iloc[0])} recruits each')
-        st.caption('Ties remain unresolved until management confirms winners.')
+    a.metric('Total recruits',f'128 / {GOAL}')
+    b.metric('Remaining',0)
+    c.metric('Participating recruiters',33)
+    d.metric('Competition status','Ended')
+    st.progress(1.0,text='128% of weekly goal')
+    st.success('COMPETITION ENDED — ALL REWARDS UNLOCKED')
+    st.subheader('🏆 Official joint winners')
+    x,y=st.columns(2)
+    with x: st.success('🥇 King Romance — 13 recruits')
+    with y: st.success('🥇 Valerie Bonnet — 13 recruits')
+    st.caption('Both winners tied for first place. Contact SRT ownership to claim your reward.')
+    if total != 128 or len(ranks) != 33:
+        st.warning('The live sheet differs from the official final totals. Management should verify the leaderboard.')
     left,right=st.columns(2)
     with left:
         st.subheader('Recruitment leaderboard')
@@ -63,13 +62,13 @@ def dashboard():
         daily.index=[d.strftime('%m/%d %a') for d in daily.index]
         st.bar_chart(daily,color='#ef233c')
     st.subheader('🎁 Rewards')
-    for col,label,prize in zip(st.columns(4),['🥇 First place','🥈 Second place','🥉 Third place','🎡 Lucky recruiter'],['One wish','One wish','One wish','One wheel spin']):
-        with col: st.markdown(f'<div class="reward"><small>{"UNLOCKED" if total>=GOAL else "LOCKED"}</small><h3>{label}</h3>{prize}</div>',unsafe_allow_html=True)
-    with st.expander(f'Wheel eligibility — {len(ranks)} current recruiters'):
+    for col,label,prize in zip(st.columns(3),['🥇 King Romance','🥇 Valerie Bonnet','🎡 Lucky recruiter'],['One wish','One wish','Wheel winner pending']):
+        with col: st.markdown(f'<div class="reward"><small>UNLOCKED</small><h3>{label}</h3>{prize}</div>',unsafe_allow_html=True)
+    with st.expander(f'Wheel eligibility — {len(ranks)} eligible recruiters'):
         st.write(', '.join(ranks.index) or 'No eligible recruiters yet.')
-        st.caption('Final wheel pool excludes the confirmed top three.')
+        st.caption('Everyone with at least one eligible recruit can participate, including the joint winners.')
     st.caption('No cash alternatives. Wishes require ownership approval. Regular recruitment payments are separate.')
-    st.caption(f'Last checked: {now:%I:%M:%S %p} PT · Refreshes every 30 seconds. Google publishing may introduce a delay.')
+    st.caption(f'Last checked: {now:%I:%M:%S %p} PT · Historical leaderboard from Google Sheets. Official totals are fixed.')
     if st.button('Refresh now'):
         load.clear(); st.rerun()
 dashboard()
